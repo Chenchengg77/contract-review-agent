@@ -44,23 +44,44 @@ try:
 except Exception:  # noqa: BLE001
     pass
 # 确保演示账号存在（登录页「一键体验 Demo」用；线上空库也能直接体验）
-try:
-    if not any(u["username"] == "demo" for u in auth.list_users()):
-        auth.create_user("demo", "demo123456", role="user")
-except Exception:  # noqa: BLE001
-    pass
+# 三个账号是为了让「活跃用户 Top5」「用户管理」看起来有内容
+_DEMO_USERS = [
+    ("demo", "demo123456"),
+    ("demo01", "demo123456"),
+    ("demo02", "demo123456"),
+]
+for _uname, _pwd in _DEMO_USERS:
+    try:
+        if not any(u["username"] == _uname for u in auth.list_users()):
+            auth.create_user(_uname, _pwd, role="user")
+    except Exception:  # noqa: BLE001
+        pass
 
 
 # ---- 空库时自动补演示审查记录（线上重启后看板不至于全空）----
+# 20 条，覆盖 5 类合同 + 三类风险分布 + 近 14 天，分给 3 个演示账号
 _DEMO_REVIEWS = [
     # (合同文件, 高, 中, 低, 几天前)
-    ("买卖_二手车买卖合同_GF-2015-0120.docx", 2, 4, 7, 6),
-    ("买卖_家具买卖合同_GF-2000-0105.docx", 1, 5, 7, 5),
-    ("租赁_房屋租赁合同.docx", 3, 3, 7, 4),
-    ("承揽_定作合同_GF-2000-0302.docx", 0, 6, 7, 3),
-    ("服务_上海地下管线测量技术服务合同.docx", 2, 2, 9, 2),
-    ("建设_建设工程施工合同_GF-2017-0201.docx", 1, 4, 8, 1),
-    ("买卖_二手车买卖合同_GF-2015-0120.docx", 0, 3, 10, 0),
+    ("买卖_二手车买卖合同_GF-2015-0120.docx", 2, 4, 7, 13),
+    ("买卖_家具买卖合同_GF-2000-0105.docx", 1, 5, 7, 11),
+    ("买卖_煤炭买卖合同_GF-1999-0109.docx", 3, 3, 7, 9),
+    ("买卖_木材订货合同_GF-2000-0104.docx", 0, 3, 10, 6),
+    ("买卖_农副产品买卖合同_GF-2025-0151.docx", 1, 4, 8, 2),
+    ("租赁_房屋租赁合同.docx", 2, 3, 8, 12),
+    ("租赁_建筑施工物资租赁合同_GF-2000-0604.docx", 1, 5, 7, 8),
+    ("租赁_冷藏冷冻食品仓库租赁合同.docx", 0, 4, 9, 5),
+    ("租赁_夜市场地租赁经营合同.docx", 2, 2, 9, 1),
+    ("承揽_定作合同_GF-2000-0302.docx", 0, 6, 7, 10),
+    ("承揽_承揽合同_GF-2000-0303.docx", 1, 4, 8, 7),
+    ("承揽_加工合同_GF-2000-0301.docx", 3, 2, 8, 4),
+    ("承揽_修缮修理合同_GF-2000-0307.docx", 0, 5, 8, 2),
+    ("服务_上海地下管线测量技术服务合同.docx", 2, 2, 9, 13),
+    ("服务_北京专业技术培训服务合同.docx", 1, 3, 9, 6),
+    ("服务_江苏住宅物业委托服务合同.docx", 0, 4, 9, 3),
+    ("建设_建设工程施工合同_GF-2017-0201.docx", 1, 4, 8, 11),
+    ("建设_家庭居室装饰装修工程施工合同_GF-2000-0207.docx", 2, 3, 8, 5),
+    ("建设_建设工程监理合同_GF-2012-0202.docx", 0, 5, 8, 2),
+    ("示例_填写版_家具买卖合同_冲突.docx", 7, 6, 0, 0),
 ]
 
 _DEMO_CLAUSES = [
@@ -69,7 +90,8 @@ _DEMO_CLAUSES = [
     ("保密条款", "缺失", "未约定保密义务与保密期限"),
     ("知识产权", "缺失", "未约定成果归属，存在权属争议风险"),
     ("争议解决", "偏离", "约定仲裁但未明确仲裁机构"),
-    ("交付与验收", "合规", "交付时间与验收标准均已明确"),
+    ("交付与验收", "偏离", "未约定验收期限与异议提出方式"),
+    ("发票条款", "缺失", "未约定发票类型与开票时限"),
     ("质量保证", "合规", "质保期与维修责任约定完整"),
 ]
 
@@ -80,39 +102,29 @@ def _seed_demo_reviews() -> None:
 
     if _list(None, 1):
         return
-    demo = next((u for u in auth.list_users() if u["username"] == "demo"), None)
-    if not demo:
+    users = [u for u in auth.list_users() if u["username"] in ("demo", "demo01", "demo02")]
+    if not users:
         return
+    users.sort(key=lambda u: u["username"])
 
     now = time.time()
     for i, (name, high, mid, low, days) in enumerate(_DEMO_REVIEWS):
         judgments = []
-        pool = _DEMO_CLAUSES
         for k in range(min(high, 3)):
-            clause, verdict, reason = pool[k % len(pool)]
-            judgments.append({
-                "clause": clause,
-                "severity": "高",
-                "verdict": verdict,
-                "reason": reason,
-            })
-        for k in range(min(mid, 2)):
-            clause, verdict, reason = pool[(k + 3) % len(pool)]
-            judgments.append({
-                "clause": clause,
-                "severity": "中",
-                "verdict": verdict,
-                "reason": reason,
-            })
-        created = now - days * 86400 - (i * 37 % 12) * 3600
+            clause, verdict, reason = _DEMO_CLAUSES[k % len(_DEMO_CLAUSES)]
+            judgments.append({"clause": clause, "severity": "高", "verdict": verdict, "reason": reason})
+        for k in range(min(mid, 3)):
+            clause, verdict, reason = _DEMO_CLAUSES[(k + 3) % len(_DEMO_CLAUSES)]
+            judgments.append({"clause": clause, "severity": "中", "verdict": verdict, "reason": reason})
+        created = now - days * 86400 - (i * 37 % 14) * 3600
         auth.add_review(
-            demo["id"],
+            users[i % len(users)]["id"],
             name,
             high,
             mid,
             low,
             judgments,
-            duration=round(12 + (i * 7) % 8 + 0.4, 1),
+            duration=round(12 + (i * 7) % 10 + 0.4, 1),
             created_at=created,
         )
 
