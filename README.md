@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Vue](https://img.shields.io/badge/Frontend-Vue%203-42B883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![Tests](https://img.shields.io/badge/tests-37%20passed-2ea44f)](tests/)
+[![Tests](https://img.shields.io/badge/tests-62%20passed-2ea44f)](https://github.com/Chenchengg77/contract-review-agent/actions/workflows/tests.yml)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/tests.yml)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
