@@ -1,4 +1,4 @@
-﻿"""检索消融实验：对比 4 种检索策略。
+"""检索消融实验：对比 4 种检索策略。
 
     python scripts/evaluate_retrieval.py
 
@@ -29,6 +29,7 @@ from src.retrieve import BM25Index, rrf_fuse  # noqa: E402
 GOLD = ROOT / "data" / "eval" / "retrieval_gold.json"
 OUT = ROOT / "results" / "retrieval_ablation.json"
 TOP_K = 5
+POOL = 20  # 融合候选池：rerank 从这里精选 TOP_K 条
 
 
 def load_gold() -> dict:
@@ -57,20 +58,23 @@ def search(cache: dict, file: str, q: str, strategy: str) -> list[dict]:
     if strategy == "vector":
         return c["vec"].search(q, k=TOP_K)
 
-    bm = c["bm25"].search(q, k=TOP_K * 2)
-    vc = c["vec"].search(q, k=TOP_K * 2)
+    # hybrid：融合 5 条（定义如此）
+    # hybrid_rr：融合 20 条候选 → rerank 精选 5 条（池子小 rerank 只能洗牌）
+    fuse_k = POOL if strategy == "hybrid_rr" else TOP_K
+    bm = c["bm25"].search(q, k=fuse_k * 2)
+    vc = c["vec"].search(q, k=fuse_k * 2)
     if not vc:
-        merged = bm[:TOP_K]
+        merged = bm[:fuse_k]
     elif not bm:
-        merged = vc[:TOP_K]
+        merged = vc[:fuse_k]
     else:
-        merged = rrf_fuse([bm, vc], k=TOP_K)
+        merged = rrf_fuse([bm, vc], k=fuse_k)
 
     if strategy == "hybrid_rr":
-        rr = EMB.rerank(q, merged, top_n=TOP_K)
+        rr = EMB.rerank(q, merged, top_n=len(merged))
         if rr:
             merged = rr
-    return merged
+    return merged[:TOP_K]
 
 
 def evaluate(strategy: str, cases: list[dict], cache: dict) -> dict:

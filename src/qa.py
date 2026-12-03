@@ -17,23 +17,30 @@ from src.tools import TOOLS, build_executor
 MAX_TOOL_ROUNDS = 3
 
 
-def _retrieve(paragraphs: list[dict], question: str, k: int = 6) -> tuple[list[dict], list[dict]]:
+def _retrieve(
+    paragraphs: list[dict], question: str, k: int = 5, pool: int = 20
+) -> tuple[list[dict], list[dict]]:
     """返回 (用于生成上下文的命中, 用于护栏判定的 BM25 命中)。
 
-    护栏阈值是按 BM25 分数标定的，所以即使开了混合检索，护栏仍看纯 BM25 结果。
+    关键配比（修过一次的坑）：
+    - **两路各召回 pool/2 条 → RRF 融合出 `pool` 条候选**；
+    - 再让 rerank 从这 pool 条里**精选** k 条。
+    如果融合后直接截到 k 再 rerank，rerank 只能"给 5 张牌排序"，等于白做。
+
+    护栏仍看纯 BM25 分数（阈值 5.0/8.0 是按 BM25 量纲标定的）。
     """
     idx = make_index()
     for p in paragraphs:
         idx.add(p["text"], p)
     guard_hits = idx.bm25_hits(question, k=k) if hasattr(idx, "bm25_hits") else idx.search(question, k=k)
-    hits = idx.search(question, k=k)
 
-    # 可选：rerank 重排（未配置或失败时保持原顺序）
+    # 候选池：给 rerank 留挑选空间（池子太小 rerank 只能洗牌，等于白做）
+    candidates = idx.search(question, k=max(pool, k))
+
     from src.embed import rerank
 
-    reranked = rerank(question, hits, top_n=min(len(hits), 5))
-    if reranked:
-        hits = reranked
+    reranked = rerank(question, candidates, top_n=len(candidates))
+    hits = reranked[:k] if reranked else candidates[:k]
     return hits, guard_hits
 
 _SYSTEM = (
