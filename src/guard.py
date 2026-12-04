@@ -17,6 +17,10 @@ from src import auth
 LOW = 5.0   # 低于此分：直接拒答（零成本）
 HIGH = 8.0  # 高于此分：直接放行（不调分类器）
 
+# 向量余弦的参考区间（实测：越界问题 ≤0.58，范围内问题 ≥0.62）
+VEC_HIGH = 0.62  # 语义强相关：直接放行
+VEC_LOW = 0.56   # 语义也弱 + 关键词也弱：才直接拒答
+
 REFUSAL = (
     "这个问题不在当前合同 / 法律的范围内，我无法回答。\n\n"
     "我主要回答与合同条款相关的问题，例如：付款方式、违约金、交付与验收、争议解决、保密与知识产权等。"
@@ -66,9 +70,20 @@ def _cfg() -> tuple[bool, float, float]:
 
 
 def check_scope(
-    question: str, hits: list[dict], client, low: float | None = None, high: float | None = None
+    question: str,
+    hits: list[dict],
+    client,
+    low: float | None = None,
+    high: float | None = None,
+    vector_score: float | None = None,
 ) -> tuple[bool, str]:
-    """返回 (是否放行, 说明)。low/high 可针对不同语料调整。"""
+    """返回 (是否放行, 说明)。low/high 可针对不同语料调整。
+
+    `vector_score` 是向量检索的最高余弦（可选）。为什么需要它：
+    口语问法（"东西坏了怎么办"）的关键词分会很低，但语义明显相关；
+    如果只看 BM25，会在混合检索生效前就把它拒掉——等于白接向量检索。
+    所以这里用**双信号**判定：关键词分 + 语义分，任一强即可放行。
+    """
     on, cfg_low, cfg_high = _cfg()
     if not on:
         return True, "拦截已关闭（管理员配置）"
@@ -79,10 +94,19 @@ def check_scope(
     low = cfg_low if low is None else low
     high = cfg_high if high is None else high
     top = float(hits[0]["score"]) if hits else 0.0
-    if top < low:
-        return False, f"检索阈值：相关度过低（{top:.1f} < {low}）"
+    vec = float(vector_score or 0.0)
+
+    # 关键词强相关
     if top >= high:
         return True, f"检索阈值：相关度高（{top:.1f}）"
+    # 语义强相关（口语问法主要靠这条）
+    if vec >= VEC_HIGH:
+        return True, f"语义相关度高（余弦 {vec:.2f}）"
+
+    # 两个信号都弱 → 直接拒（不调模型）
+    if top < low and vec < VEC_LOW:
+        return False, f"检索与语义都偏低（BM25 {top:.1f} < {low}，余弦 {vec:.2f}）"
+
     if classify_question(question, client):
-        return True, f"意图分类：范围内（检索 {top:.1f}，灰区）"
-    return False, f"意图分类：超出范围（检索 {top:.1f}，灰区）"
+        return True, f"意图分类：范围内（BM25 {top:.1f} / 余弦 {vec:.2f}，灰区）"
+    return False, f"意图分类：超出范围（BM25 {top:.1f} / 余弦 {vec:.2f}，灰区）"

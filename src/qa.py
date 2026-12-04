@@ -41,7 +41,13 @@ def _retrieve(
 
     reranked = rerank(question, candidates, top_n=len(candidates))
     hits = reranked[:k] if reranked else candidates[:k]
-    return hits, guard_hits
+
+    # 语义分（最高余弦）：给护栏做"双信号"判定用，避免口语问法被关键词分误杀
+    vec_top = 0.0
+    if hasattr(idx, "vec"):
+        vh = idx.vec.search(question, k=1)
+        vec_top = float(vh[0]["score"]) if vh else 0.0
+    return hits, guard_hits, vec_top
 
 _SYSTEM = (
     "你是「法务小助手」，一位有 10 年经验的合同审查法务，说话专业但温和。\n"
@@ -82,10 +88,10 @@ def answer_question(
 ) -> dict:
     """检索合同 → 前置拦截 → 拼 prompt → LLM 回答（带引用、能拒答）。"""
     paragraphs = parse(path)
-    hits, guard_hits = _retrieve(paragraphs, question)
+    hits, guard_hits, vec_top = _retrieve(paragraphs, question)
 
     # 前置拦截：越界问题直接拒答，不调 LLM（省钱、快、提示明确）
-    ok, guard_why = check_scope(question, guard_hits, client)
+    ok, guard_why = check_scope(question, guard_hits, client, vector_score=vec_top)
     if not ok:
         return {
             "answer": REFUSAL,
@@ -210,9 +216,9 @@ def answer_with_tools(
     仍然先过前置护栏；工具只读、只查这份合同或法条库。
     """
     paragraphs = parse(path)
-    hits, guard_hits = _retrieve(paragraphs, question)
+    hits, guard_hits, vec_top = _retrieve(paragraphs, question)
 
-    ok, guard_why = check_scope(question, guard_hits, client)
+    ok, guard_why = check_scope(question, guard_hits, client, vector_score=vec_top)
     if not ok:
         return {
             "answer": REFUSAL,
@@ -253,9 +259,9 @@ def stream_answer_with_tools(
 ):
     """流式 + 工具调用：先跑工具循环，再分片下发答案，并告知用了哪些工具。"""
     paragraphs = parse(path)
-    hits, guard_hits = _retrieve(paragraphs, question)
+    hits, guard_hits, vec_top = _retrieve(paragraphs, question)
 
-    ok, _guard_why = check_scope(question, hits, client)
+    ok, _guard_why = check_scope(question, guard_hits, client, vector_score=vec_top)
     if not ok:
         yield f"event: citations\ndata: {json.dumps({'citations': []}, ensure_ascii=False)}\n\n"
         yield f"event: token\ndata: {json.dumps({'text': REFUSAL}, ensure_ascii=False)}\n\n"
@@ -291,10 +297,10 @@ def stream_answer_question(
 ):
     """流式版本：先发 citations 事件，再逐 token 发 SSE，最后 done。"""
     paragraphs = parse(path)
-    hits, guard_hits = _retrieve(paragraphs, question)
+    hits, guard_hits, vec_top = _retrieve(paragraphs, question)
 
     # 前置拦截：越界直接拒答，不进入生成
-    ok, _guard_why = check_scope(question, hits, client)
+    ok, _guard_why = check_scope(question, guard_hits, client, vector_score=vec_top)
     if not ok:
         yield f"event: citations\ndata: {json.dumps({'citations': []}, ensure_ascii=False)}\n\n"
         yield f"event: token\ndata: {json.dumps({'text': REFUSAL}, ensure_ascii=False)}\n\n"

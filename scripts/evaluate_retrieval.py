@@ -134,10 +134,12 @@ def refusal_rate(cache: dict, out_of_scope: list[str], use_guard: bool = True) -
         for q in out_of_scope:
             hits = cache[f]["bm25"].search(q, k=6)
             top = hits[0]["score"] if hits else 0.0
+            vh = cache[f]["vec"].search(q, k=1)
+            vec_top = float(vh[0]["score"]) if vh else 0.0
             is_direct = top < LOW
             direct += is_direct
             if use_guard and client is not None:
-                passed, why = check_scope(q, hits, client)
+                passed, why = check_scope(q, hits, client, vector_score=vec_top)
                 refused = not passed
             else:
                 refused = is_direct
