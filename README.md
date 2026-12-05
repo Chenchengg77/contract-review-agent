@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Vue](https://img.shields.io/badge/Frontend-Vue%203-42B883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![Tests](https://img.shields.io/badge/tests-62%20passed-2ea44f)](https://github.com/Chenchengg77/contract-review-agent/actions/workflows/tests.yml)
+[![Tests](https://img.shields.io/badge/tests-67%20passed-2ea44f)](https://github.com/Chenchengg77/contract-review-agent/actions/workflows/tests.yml)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/tests.yml)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -179,7 +179,7 @@ flowchart TB
 | **后端** | Python 3.12 · FastAPI · Uvicorn · SQLite（轻量迁移） |
 | **前端** | Vue 3 · TypeScript · Vite · Pinia · Vue Router · Element Plus · ECharts · docx-preview |
 | **AI** | DeepSeek（OpenAI 兼容 SDK）· **LangGraph**（审查编排 + interrupt 人工确认）· **工具调用**（function calling）· RAG（**BM25 + 向量混合检索 + Rerank**，可降级为纯 BM25）· 前置护栏 |
-| **工程** | pytest（58 用例）· GitHub Actions · Docker 多阶段构建 · Render 部署 |
+| **工程** | pytest（67 用例）· GitHub Actions · Docker 多阶段构建 · Render 部署 |
 
 ---
 
@@ -310,20 +310,36 @@ python scripts/evaluate.py        # 输出上面这张表
 
 ---
 
-### 检索消融（4 种策略对比）
+### 检索消融（2×2 对照）
 
 ```bash
 python scripts/evaluate_retrieval.py
 ```
 
-30 条金标（5 份合同，关键词型 + 口语语义型）+ 3 条库外问题：
+30 条金标（5 份合同，关键词型 + 口语语义型）+ 3 条库外问题。
 
-| 策略 | Hit@1 | Hit@3 | Hit@5 | MRR@5 |
-|---|---|---|---|---|
-| 纯 BM25 | 40.0% | 63.3% | 70.0% | 0.515 |
-| 纯向量（bge-m3） | 50.0% | 70.0% | 80.0% | 0.619 |
-| 混合（RRF） | 46.7% | 80.0% | 86.7% | 0.637 |
-| **混合 + Rerank** | **63.3%** | **83.3%** | **86.7%** | **0.731** |
+**为什么是 2×2**：第一版实验里，「混合」到「混合+rerank」同时改了三处（每路召回 10→40、融合池 5→20、rerank 关→开），
+这样涨的分**没法归因**。改成固定其它变量、只动一个因子：
+
+| 策略 | 每路召回 | 融合池 | rerank | Hit@1 | Hit@3 | Hit@5 | MRR@5 |
+|---|---|---|---|---|---|---|---|
+| 纯 BM25 | 5 | — | — | 40.0% | 63.3% | 70.0% | 0.515 |
+| 纯向量（bge-m3） | 5 | — | — | 53.3% | 70.0% | 80.0% | 0.636 |
+| 混合 | 10 | 5 | ✗ | 46.7% | 80.0% | 86.7% | 0.637 |
+| **混合 + Rerank** | 10 | 5 | ✓ | **63.3%** | 80.0% | 86.7% | 0.726 |
+| 混合（大池） | 40 | 20 | ✗ | 30.0% | 80.0% | 83.3% | 0.540 |
+| **混合（大池）+ Rerank** | 40 | 20 | ✓ | **63.3%** | **83.3%** | 86.7% | **0.731** |
+
+**单因子归因（这才是能讲的部分）**
+
+| 变的是什么 | Hit@1 变化 | 结论 |
+|---|---|---|
+| rerank 开（小池 5） | 46.7% → **63.3%**（+16.6pt） | **rerank 是主因** |
+| rerank 开（大池 20） | 30.0% → **63.3%**（+33.3pt） | 池子越大，rerank 收益越大 |
+| 池子 5→20（**不** rerank） | 46.7% → 30.0%（**−16.7pt**） | 只扩大候选会稀释融合排序，反而更差 |
+| 池子 5→20（**有** rerank） | Hit@3 80.0% → **83.3%**（+3.3pt） | 扩池只在配合精排时有用，且增益有限 |
+
+> 注：30 条样本时单条权重 3.3pt，±1 条即在噪声范围内；换 embedding 服务/模型版本时数值会小幅漂移。
 
 库外拒答：**3/3**（评测时强制开启护栏，跑完还原）
 
@@ -332,19 +348,24 @@ python scripts/evaluate_retrieval.py
 | 发现 | 数据 |
 |---|---|
 | 向量补语义 | 混合让 Hit@3 从 63.3% → **80.0%**（+16.7pt） |
-| Rerank 补精度 | Hit@1 从 46.7% → **63.3%**（+16.6pt），MRR 0.637 → **0.731** |
-| **候选池要够大** | 只把 RRF 的 5 条丢给 rerank，它只能"洗牌"；融合 **20 条再精选 5 条**，Hit@3 再 +3.3pt |
+| **Rerank 补精度（主因）** | Hit@1 从 46.7% → **63.3%**（+16.6pt），MRR 0.637 → **0.726** |
+| 扩池只在有精排时有用 | 单独扩池（5→20）会让 Hit@1 掉 16.7pt；配上 rerank 才换回 +3.3pt Hit@3 |
 | 剩下 4 条漏检 | 都是空白示范文本（表格碎片），属数据问题，不是检索问题 |
 | 成本 | 首次编码 148 段约 1.75s，之后走缓存 0.01s；每次问答约 +0.3s |
 
 > 结论直接决定了现在的默认链路：**BM25 + 向量各召回 40 条 → RRF 融合 20 条 → Rerank 精选 5 条**。
+> 为什么选大池而不是小池：两者 Hit@1 相同（63.3%），大池的 Hit@3 高 3.3pt——**代价只是多给 rerank 一些候选**，不额外花钱（BM25/向量召回是本地计算）。
+
+**一次实验设计错误（记录在此）**：第一版消融里我把「每路召回 10→40、融合池 5→20、rerank 开」三个变量一起改了，
+所以 "+16.6pt" 无法归因给 rerank。改成 2×2 对照后结论才站得住：**rerank 是主因（+16.6pt），扩池只贡献 +3.3pt Hit@3**。
+教训：**消融一次只动一个变量**，否则涨了也不知道为什么涨。
 
 **一次真实的误判（记录在此）**：我曾以为「rerank 把正确答案从第 1 压到第 4」，实际排查后是**我自己把条款标题当成了答案**——RRF 第 1 的「第六条 违约责任」只是个标题，rerank 把含"违约金"正文的两段（RRF 第 4、5）提到了第 1、2，它是对的。教训：**评估要看内容，别看标题像不像**。
 
 ## 测试与 CI
 
 ```bash
-python -m pytest        # 58 passed in ~5s
+python -m pytest        # 67 passed in ~5s
 ```
 
 | 文件 | 覆盖 |
@@ -355,7 +376,9 @@ python -m pytest        # 58 passed in ~5s
 | `test_compare_logic.py` | 对比的增/删/改/同判定 + 风险等级规则 |
 | `test_tools.py` | 4 个问答工具（取条款 / 查法条 / 算金额 / 读结论） |
 | `test_embed.py` | 向量检索降级、双路融合排序、编码失败退回 BM25 |
-| `test_graph.py` | LangGraph 接口的越权 403 / 未知线程 404 / 未登录 401 |
+| `test_guard.py` | 双信号护栏：语义强放行、关键词弱+语义弱拒答（且不调模型） |
+| `test_graph.py` | LangGraph 接口与节点结构、越权 403 / 未知线程 404 / 未登录 401 |
+| `test_report_agent.py` | 判定依据：13 类全覆盖、法条只在有映射时给 |
 | `test_templates.py` | 静态页、合同列表、模板列表 |
 
 - 测试用**临时 SQLite**（`conftest.py` 重定向 `DB_PATH`），不碰 `data/app.db`，也不调用大模型
@@ -529,7 +552,7 @@ contract-review-agent/
 │   ├── failures.md           # 错例库（6 个真实 bug）
 │   ├── design.md             # 设计过程
 │   └── interview-cheatsheet.md
-├── tests/                    # 58 个 pytest 用例
+├── tests/                    # 67 个 pytest 用例
 ├── scripts/                  # demo / review / evaluate / seed_demo
 ├── results/                  # 版本化评测结果
 ├── .github/workflows/        # CI

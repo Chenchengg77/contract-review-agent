@@ -52,25 +52,36 @@ def build_cache(cases: list[dict]) -> dict:
 
 
 def search(cache: dict, file: str, q: str, strategy: str) -> list[dict]:
+    """2×2 对照：只改一个变量，才能把差异归因到 rerank。
+
+    | 策略          | 每路召回 | 融合池 | rerank |
+    |---------------|---------|-------|--------|
+    | bm25          | 5       | -     | -      |
+    | vector        | 5       | -     | -      |
+    | hybrid_p5     | 10      | 5     | ✗      |
+    | hybrid_p5_rr  | 10      | 5     | ✓      |
+    | hybrid_p20    | 40      | 20    | ✗      |
+    | hybrid_p20_rr | 40      | 20    | ✓      |
+    """
     c = cache[file]
     if strategy == "bm25":
         return c["bm25"].search(q, k=TOP_K)
     if strategy == "vector":
         return c["vec"].search(q, k=TOP_K)
 
-    # hybrid：融合 5 条（定义如此）
-    # hybrid_rr：融合 20 条候选 → rerank 精选 5 条（池子小 rerank 只能洗牌）
-    fuse_k = POOL if strategy == "hybrid_rr" else TOP_K
-    bm = c["bm25"].search(q, k=fuse_k * 2)
-    vc = c["vec"].search(q, k=fuse_k * 2)
-    if not vc:
-        merged = bm[:fuse_k]
-    elif not bm:
-        merged = vc[:fuse_k]
-    else:
-        merged = rrf_fuse([bm, vc], k=fuse_k)
+    pool = 20 if "p20" in strategy else 5
+    use_rerank = strategy.endswith("_rr")
 
-    if strategy == "hybrid_rr":
+    bm = c["bm25"].search(q, k=pool * 2)
+    vc = c["vec"].search(q, k=pool * 2)
+    if not vc:
+        merged = bm[:pool]
+    elif not bm:
+        merged = vc[:pool]
+    else:
+        merged = rrf_fuse([bm, vc], k=pool)
+
+    if use_rerank:
         rr = EMB.rerank(q, merged, top_n=len(merged))
         if rr:
             merged = rr
@@ -173,7 +184,7 @@ def main() -> None:
     cache = build_cache(cases)
     print(f"索引构建完成（{time.time() - t0:.1f}s，{len(cache)} 份合同）\n")
 
-    strategies = ["bm25", "vector", "hybrid", "hybrid_rr"]
+    strategies = ["bm25", "vector", "hybrid_p5", "hybrid_p5_rr", "hybrid_p20", "hybrid_p20_rr"]
     results = {}
     print(f"{'策略':<14}{'Hit@1':>8}{'Hit@3':>8}{'Hit@5':>8}{'MRR@5':>8}")
     print("-" * 46)
