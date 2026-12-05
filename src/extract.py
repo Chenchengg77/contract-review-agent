@@ -94,7 +94,9 @@ def build_prompt(paragraphs: list[dict], clause_types: list[dict]) -> str:
 1. type 必须使用上面【条款类型】里的名称，一个字都不能改；
 2. present=true 表示「合同里出现了这类条款的标题」，即使标题后面内容是空白的、留空待填的，也照样算 present=true（留空只是待当事人填写，条款本身仍然存在）；
    只有整份合同完全找不到这类条款的标题时，present 才为 false；
-3. present=true 时，evidence 必须逐字摘自合同原文（通常就是该条款的标题行，例如"第十条 违约责任"），clause_no 填该条款的条款号（没有条款号则空字符串）；
+3. present=true 时，evidence 必须是**逐字摘自合同原文的正文片段**（条款号之后那段话，至少 20 个字）；
+   **只抄标题不算证据**。如果该条款只有标题、正文是空白待填的（例如「第六条 违约责任：____」），
+   则 evidence 抄标题原文，并额外返回 "body_empty": true；
 4. present=false 时，clause_no 和 evidence 都留空字符串 ""；
 5. confidence 是 0~1 之间的小数，表示你对 present 判断的把握；
 6. {len(clause_types)} 类都要返回，一个不能少。"""
@@ -127,19 +129,71 @@ def extract(client: OpenAI, paragraphs: list[dict], clause_types: list[dict]):
     return data.get("clauses", []), usage
 
 
-def validate(paragraphs: list[dict], clauses: list[dict]) -> list[dict]:
-    """后置校验：present=true 的 evidence 必须能原文搜到，否则置信度归零。
+def _clause_body(paragraphs: list[dict], clause_no: str, limit: int = 400) -> str:
+    """取某条款号之后的正文（直到下一个条款号），用于核实"正文是否真的空白"。"""
+    if not clause_no:
+        return ""
+    idx = None
+    for i, p in enumerate(paragraphs):
+        if (p.get("text") or "").strip().startswith(clause_no):
+            idx = i
+            break
+    if idx is None:
+        return ""
+    parts: list[str] = []
+    for p in paragraphs[idx + 1:]:
+        if p.get("clause_no"):
+            break
+        t = (p.get("text") or "").strip()
+        if t:
+            parts.append(t)
+        if sum(len(x) for x in parts) >= limit:
+            break
+    return "\n".join(parts)[:limit]
 
-    这是抗幻觉的关键一环——模型说「第X条 有违约金」但原文搜不到，就不算数。
+
+def validate(paragraphs: list[dict], clauses: list[dict]) -> list[dict]:
+    """后置校验：把「证据」变成硬约束（抗幻觉的关键一环）。
+
+    判定规则：
+    1. present=true 但没有 evidence        → 视为编造，present=False
+    2. present=true 但 evidence 搜不到      → 视为编造，present=False
+    3. evidence 太短（<20 字，多为标题）    → 用**结构化原文**核实该条款是否真的没正文：
+       - 真没正文（空白待填）→ 通过
+       - 有正文却没抄      → 保留 present，但置信度降到 0.3，标 `weak_evidence`
     """
     full = _normalize("\n".join(p["text"] for p in paragraphs))
     for c in clauses:
-        ev = c.get("evidence")
-        if c.get("present") and ev:
-            ok = _normalize(ev) in full
-            c["_evidence_ok"] = bool(ok)
-            if not ok:
-                c["confidence"] = 0.0
+        if not c.get("present"):
+            c["_evidence_ok"] = True
+            continue
+
+        ev = _normalize(c.get("evidence") or "")
+        if not ev:
+            c["present"] = False
+            c["_evidence_ok"] = False
+            c["_evidence_issue"] = "empty"
+            c["confidence"] = 0.0
+            continue
+
+        if ev not in full:
+            c["present"] = False
+            c["_evidence_ok"] = False
+            c["_evidence_issue"] = "not_found"
+            c["confidence"] = 0.0
+            continue
+
+        if len(ev) < 20:
+            body = _normalize(_clause_body(paragraphs, c.get("clause_no") or ""))
+            if len(body) >= 15:
+                # 有正文却没抄 → 证据偏弱（不翻转 present，只在报告里标注）
+                c["_evidence_ok"] = False
+                c["_evidence_issue"] = "title_only"
+                c["weak_evidence"] = True
+                c["confidence"] = min(float(c.get("confidence") or 0.5), 0.3)
+            else:
+                c["_evidence_ok"] = True
+                c["_evidence_issue"] = "body_empty"
         else:
             c["_evidence_ok"] = True
     return clauses
