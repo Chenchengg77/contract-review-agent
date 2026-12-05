@@ -111,7 +111,7 @@ const advantages = [
   {
     n: '03',
     title: '准确率是测出来的',
-    desc: '31 份合同、403 条人工金标：抽取 95.53%、判定 91.07%，数据可现场复现。',
+    desc: '31 份合同、403 条人工金标：抽取 95.53%、判定 88.09%，数据可现场复现。',
     proof: '机制 · 自建评测集，/api/eval 可查',
   },
 ]
@@ -323,7 +323,7 @@ const steps = [
 
         <div class="vtable reveal">
           <div class="vrow vhead">
-            <span>指标</span><span>修复前</span><span>修复后</span><span>变化</span>
+            <span>指标</span><span>修复前</span><span>修复后（当前）</span><span>变化</span>
           </div>
           <div class="vrow">
             <span>判定准确率</span>

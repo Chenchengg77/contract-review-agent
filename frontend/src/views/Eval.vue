@@ -90,12 +90,12 @@ const metrics = computed(() => {
     <div v-if="before && summary" class="compare">
       <div class="compare-title">
         版本对比：修复「条款正文只取到标题」前后
-        <span class="compare-sub">真实评测数据</span>
+        <span class="compare-sub">真实评测数据（“修复后”为最新复跑）</span>
       </div>
 
       <div class="ctable">
         <div class="ct-row ct-head">
-          <span>指标</span><span>修复前</span><span>修复后</span><span>变化</span>
+          <span>指标</span><span>修复前</span><span>修复后（当前）</span><span>变化</span>
         </div>
         <div class="ct-row">
           <span>判定准确率</span>
