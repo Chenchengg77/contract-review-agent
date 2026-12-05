@@ -94,21 +94,31 @@ def build_prompt(paragraphs: list[dict], clause_types: list[dict]) -> str:
 1. type 必须使用上面【条款类型】里的名称，一个字都不能改；
 2. present=true 表示「合同里出现了这类条款的标题」，即使标题后面内容是空白的、留空待填的，也照样算 present=true（留空只是待当事人填写，条款本身仍然存在）；
    只有整份合同完全找不到这类条款的标题时，present 才为 false；
-3. present=true 时，evidence 必须是**逐字摘自合同原文的正文片段**（条款号之后那段话，至少 20 个字）；
+3. present=true 时，evidence 必须是**逐字摘自合同原文的正文片段**（条款号之后那段话，20~120 字）；
    **只抄标题不算证据**。如果该条款只有标题、正文是空白待填的（例如「第六条 违约责任：____」），
    则 evidence 抄标题原文，并额外返回 "body_empty": true；
+   evidence 里不要出现换行符，多段内容用空格连接；
 4. present=false 时，clause_no 和 evidence 都留空字符串 ""；
 5. confidence 是 0~1 之间的小数，表示你对 present 判断的把握；
 6. {len(clause_types)} 类都要返回，一个不能少。"""
 
 
 def _parse_json(text: str) -> dict:
-    """稳健解析 LLM 返回的 JSON（容错 markdown 代码块）。"""
+    """稳健解析 LLM 返回的 JSON。
+
+    `strict=False`：允许字符串里出现裸换行/制表符——要求模型抄正文后，
+    证据里常带 \n\t，严格模式会直接报 "Invalid control character" 导致整份失败。
+    """
     text = text.strip()
     if text.startswith("```"):
         text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
         text = re.sub(r"\s*```$", "", text)
-    return json.loads(text)
+    try:
+        return json.loads(text, strict=False)
+    except json.JSONDecodeError:
+        # 兜底：把字符串内的裸控制字符转义后再试一次
+        cleaned = re.sub(r"(?<!\\)[\x00-\x1f]", " ", text)
+        return json.loads(cleaned, strict=False)
 
 
 def extract(client: OpenAI, paragraphs: list[dict], clause_types: list[dict]):
