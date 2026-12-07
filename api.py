@@ -858,6 +858,9 @@ def eval_metrics() -> dict:
     if ab_p.exists():
         ab = json.loads(ab_p.read_text(encoding="utf-8"))
         strategies = ab.get("strategies", {})
+        # 2×2 对照的固定顺序；脚本以后再增策略也能自动带出来
+        order = ["bm25", "vector", "hybrid_p5", "hybrid_p5_rr", "hybrid_p20", "hybrid_p20_rr"]
+        names = [n for n in order if n in strategies] + [n for n in strategies if n not in order]
         ablation = {
             "generated_at": ab.get("generated_at", ""),
             "cases": ab.get("cases", 0),
@@ -870,8 +873,7 @@ def eval_metrics() -> dict:
                     "hit5": strategies.get(name, {}).get("hit@5"),
                     "mrr": strategies.get(name, {}).get("mrr@5"),
                 }
-                for name in ("bm25", "vector", "hybrid", "hybrid_rr")
-                if name in strategies
+                for name in names
             ],
         }
 

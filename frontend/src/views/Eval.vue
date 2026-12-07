@@ -26,8 +26,10 @@ onMounted(async () => {
 const STRATEGY_LABEL: Record<string, string> = {
   bm25: '纯 BM25（关键词）',
   vector: '纯向量（语义）',
-  hybrid: '混合（BM25 + 向量 RRF）',
-  hybrid_rr: '混合 + Rerank（线上默认）',
+  hybrid_p5: '混合 · 候选池 5',
+  hybrid_p5_rr: '混合 · 候选池 5 + Rerank',
+  hybrid_p20: '混合 · 候选池 20',
+  hybrid_p20_rr: '混合 · 候选池 20 + Rerank（线上默认）',
 }
 
 function bestOf(key: string): number {
@@ -132,7 +134,7 @@ const metrics = computed(() => {
     <!-- 检索消融 -->
     <div v-if="ablation && ablation.rows.length" class="compare">
       <div class="compare-title">
-        检索消融：4 种检索策略对比
+        检索消融：2×2 对照（候选池 × Rerank）
         <span class="compare-sub">{{ ablation.cases }} 条金标 · {{ ablation.generated_at }}</span>
       </div>
 
@@ -144,7 +146,12 @@ const metrics = computed(() => {
           <span>Hit@5</span>
           <span>MRR@5</span>
         </div>
-        <div v-for="r in ablation.rows" :key="r.name" class="at-row" :class="{ hl: r.name === 'hybrid_rr' }">
+        <div
+          v-for="r in ablation.rows"
+          :key="r.name"
+          class="at-row"
+          :class="{ hl: r.name === 'hybrid_p20_rr' }"
+        >
           <span class="at-name">{{ STRATEGY_LABEL[r.name] || r.name }}</span>
           <span :class="{ best: r.hit1 === bestOf('hit1') }">{{ pct(r.hit1) }}</span>
           <span :class="{ best: r.hit3 === bestOf('hit3') }">{{ pct(r.hit3) }}</span>
@@ -155,10 +162,13 @@ const metrics = computed(() => {
 
       <div class="ablation-notes">
         <div class="note">
-          <b>向量补语义</b>：混合让 Hit@3 从 63.3% → <b>80.0%</b>（+16.7pt），口语问法（“钱什么时候给我”）能被召回
+          <b>Rerank 是主因</b>：候选池 5 时 Hit@1 从 46.7% → <b>63.3%</b>（+16.6pt）；池 20 时 +33.3pt
         </div>
         <div class="note">
-          <b>Rerank 补精度</b>：Hit@1 从 46.7% → <b>63.3%</b>，MRR 0.637 → <b>0.726</b>，正确条款排得更靠前
+          <b>单独扩池会变差</b>：不接 Rerank 时，池 5 → 20 让 Hit@1 从 46.7% 掉到 30.0%（−16.7pt，候选变多稀释了融合排序）
+        </div>
+        <div class="note">
+          <b>扩池只在配合精排时有用</b>：池 20 + Rerank 比池 5 + Rerank 的 Hit@3 高 3.3pt（80.0% → 83.3%）
         </div>
         <div class="note">
           <b>只用向量也不行</b>：Hit@3 只有 70%，比混合低 10pt——丢了条款号的精确匹配
