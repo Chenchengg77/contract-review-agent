@@ -1015,15 +1015,23 @@ async def review_graph(
 
 @app.post("/api/review_graph/resume")
 def review_graph_resume(payload: dict, user: dict = Depends(get_current_user)) -> dict:
-    """人工确认后恢复执行：decision 为空 = 全部通过；也可逐条覆盖判定。"""
+    """人工确认后恢复执行。
+
+    安全约定：**必须显式指定 action**（approve / edit）。
+    早期版本写成 `payload.get("action") or "approve"`——为了满足"resume 必须非空"，
+    却顺手把"人没表态"变成了"默认批准"，这是 fail-open：一个人工确认闸门默认放行，
+    等于闸门失效。宁可 400 让调用方补参数，也不默认通过。
+    """
+    action = str(payload.get("action") or "").strip()
+    if action not in ("approve", "edit"):
+        raise HTTPException(400, "必须显式指定 action：approve（通过）或 edit（修改后通过）")
+
     tid = str(payload.get("thread_id", ""))
     if user["role"] != "admin" and not tid.startswith(f"rg-{user['id']}-"):
         raise HTTPException(403, "无权操作该任务")
+
     # 注意：LangGraph 把「空值」当作没有恢复值，所以这里必须给非空结构
-    decision = {
-        "action": payload.get("action") or "approve",
-        "changes": payload.get("changes") or {},
-    }
+    decision = {"action": action, "changes": payload.get("changes") or {}}
 
     graph = _get_graph()
     cfg = {"configurable": {"thread_id": tid}}

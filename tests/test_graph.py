@@ -20,6 +20,28 @@ def _mk(client, prefix="g"):
     return {"Authorization": f"Bearer {body['token']}"}, body["user"]["id"]
 
 
+def test_resume_requires_explicit_action(client, new_user):
+    """fail-open 防护：不传 action 不能默认「批准」。"""
+    headers, _, uid = new_user
+    r = client.post(
+        "/api/review_graph/resume",
+        json={"thread_id": f"rg-{uid}-whatever"},
+        headers=headers,
+    )
+    assert r.status_code == 400
+    assert "action" in r.json()["detail"]
+
+
+def test_resume_rejects_unknown_action(client, new_user):
+    headers, _, uid = new_user
+    r = client.post(
+        "/api/review_graph/resume",
+        json={"thread_id": f"rg-{uid}-whatever", "action": "yes"},
+        headers=headers,
+    )
+    assert r.status_code == 400
+
+
 def test_resume_rejects_other_users_thread(client):
     headers, _ = _mk(client, "ga")
     _, other_id = _mk(client, "gb")

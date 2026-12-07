@@ -152,7 +152,7 @@ export const useReviewStore = defineStore('review', {
       }
     },
     /** 人工确认后恢复执行（approve / 逐条修改） */
-    async resumeGraph(action: 'approve' | 'edit' = 'approve', changes: Record<string, any> = {}) {
+    async resumeGraph(action: 'approve' | 'edit', changes: Record<string, any> = {}) {
       if (!this.pending) return
       this.loading = true
       this.error = ''
