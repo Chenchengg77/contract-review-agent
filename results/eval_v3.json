@@ -4,17 +4,17 @@
     "version": 3,
     "contracts": 31,
     "extraction": {
-      "accuracy": 0.9578,
+      "accuracy": 0.9529,
       "precision": 0.944,
-      "recall": 0.9184,
-      "f1": 0.9278
+      "recall": 0.9116,
+      "f1": 0.9238
     },
     "judgment": {
-      "verdict_accuracy": 0.8759,
-      "severity_accuracy": 0.9032
+      "verdict_accuracy": 0.8908,
+      "severity_accuracy": 0.9181
     },
-    "total_tokens": 110274,
-    "total_seconds": 152.6,
+    "total_tokens": 114484,
+    "total_seconds": 286.6,
     "failed": []
   },
   "per_contract": [
@@ -30,8 +30,8 @@
       "tn": 6,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 0.9231,
-      "tokens": 1488,
-      "seconds": 6.6
+      "tokens": 1551,
+      "seconds": 10.7
     },
     {
       "file": "买卖_家具买卖合同_GF-2000-0105.docx",
@@ -45,8 +45,8 @@
       "tn": 8,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1305,
-      "seconds": 3.8
+      "tokens": 1362,
+      "seconds": 6.7
     },
     {
       "file": "租赁_房屋租赁合同.docx",
@@ -58,10 +58,10 @@
       "fp": 1,
       "fn": 0,
       "tn": 6,
-      "verdict_accuracy": 0.9231,
-      "severity_accuracy": 0.8462,
-      "tokens": 4667,
-      "seconds": 4.8
+      "verdict_accuracy": 1.0,
+      "severity_accuracy": 0.9231,
+      "tokens": 5001,
+      "seconds": 10.9
     },
     {
       "file": "买卖_二手车买卖合同_GF-2015-0120.docx",
@@ -75,8 +75,8 @@
       "tn": 8,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 1.0,
-      "tokens": 2901,
-      "seconds": 4.2
+      "tokens": 3094,
+      "seconds": 7.6
     },
     {
       "file": "买卖_农副产品买卖合同_GF-2025-0151.docx",
@@ -90,8 +90,8 @@
       "tn": 5,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 3058,
-      "seconds": 5.1
+      "tokens": 3356,
+      "seconds": 12.2
     },
     {
       "file": "买卖_木材订货合同_GF-2000-0104.docx",
@@ -103,10 +103,10 @@
       "fp": 0,
       "fn": 0,
       "tn": 8,
-      "verdict_accuracy": 1.0,
-      "severity_accuracy": 1.0,
-      "tokens": 1348,
-      "seconds": 3.8
+      "verdict_accuracy": 0.9231,
+      "severity_accuracy": 0.9231,
+      "tokens": 1417,
+      "seconds": 8.3
     },
     {
       "file": "买卖_煤炭买卖合同_GF-1999-0109.docx",
@@ -118,10 +118,10 @@
       "fp": 0,
       "fn": 1,
       "tn": 8,
-      "verdict_accuracy": 0.6923,
-      "severity_accuracy": 0.6923,
-      "tokens": 1254,
-      "seconds": 3.2
+      "verdict_accuracy": 0.6154,
+      "severity_accuracy": 0.6154,
+      "tokens": 1323,
+      "seconds": 7.7
     },
     {
       "file": "其他_中国公民出境旅游合同_GF-2007-2602.docx",
@@ -135,8 +135,8 @@
       "tn": 5,
       "verdict_accuracy": 0.8462,
       "severity_accuracy": 0.8462,
-      "tokens": 5361,
-      "seconds": 6.1
+      "tokens": 5480,
+      "seconds": 12.9
     },
     {
       "file": "其他_广告发布业务合同_GF-92-0305.docx",
@@ -148,10 +148,10 @@
       "fp": 0,
       "fn": 0,
       "tn": 10,
-      "verdict_accuracy": 0.7692,
-      "severity_accuracy": 0.7692,
-      "tokens": 1643,
-      "seconds": 2.9
+      "verdict_accuracy": 1.0,
+      "severity_accuracy": 1.0,
+      "tokens": 1725,
+      "seconds": 5.6
     },
     {
       "file": "其他_新能源场站并网调度协议_GF-2021-0513.docx",
@@ -163,10 +163,10 @@
       "fp": 0,
       "fn": 2,
       "tn": 5,
-      "verdict_accuracy": 0.8462,
-      "severity_accuracy": 0.9231,
-      "tokens": 8032,
-      "seconds": 5.0
+      "verdict_accuracy": 0.7692,
+      "severity_accuracy": 0.8462,
+      "tokens": 8073,
+      "seconds": 8.4
     },
     {
       "file": "其他_水路货物运输合同_GF-91-0404.docx",
@@ -178,10 +178,10 @@
       "fp": 0,
       "fn": 0,
       "tn": 11,
-      "verdict_accuracy": 0.9231,
-      "severity_accuracy": 0.9231,
-      "tokens": 1066,
-      "seconds": 2.1
+      "verdict_accuracy": 1.0,
+      "severity_accuracy": 1.0,
+      "tokens": 1115,
+      "seconds": 3.4
     },
     {
       "file": "其他_铁路货物运输合同_GF-91-0402.docx",
@@ -195,8 +195,8 @@
       "tn": 13,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1312,
-      "seconds": 0.9
+      "tokens": 1361,
+      "seconds": 1.6
     },
     {
       "file": "建设_家庭居室装饰装修工程施工合同_GF-2000-0207.docx",
@@ -210,8 +210,8 @@
       "tn": 5,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 0.9231,
-      "tokens": 4818,
-      "seconds": 5.3
+      "tokens": 5040,
+      "seconds": 12.2
     },
     {
       "file": "建设_建设工程施工合同_GF-2017-0201.docx",
@@ -223,25 +223,25 @@
       "fp": 0,
       "fn": 1,
       "tn": 3,
-      "verdict_accuracy": 0.7692,
-      "severity_accuracy": 0.8462,
-      "tokens": 7630,
-      "seconds": 5.0
+      "verdict_accuracy": 0.8462,
+      "severity_accuracy": 0.9231,
+      "tokens": 7834,
+      "seconds": 13.2
     },
     {
       "file": "建设_建设工程监理合同_GF-2012-0202.docx",
-      "accuracy_rate": 0.9231,
+      "accuracy_rate": 0.8462,
       "precision": 1.0,
-      "recall": 0.9,
-      "f1": 0.9474,
-      "tp": 9,
+      "recall": 0.8,
+      "f1": 0.8889,
+      "tp": 8,
       "fp": 0,
-      "fn": 1,
+      "fn": 2,
       "tn": 3,
-      "verdict_accuracy": 0.7692,
-      "severity_accuracy": 0.8462,
-      "tokens": 7076,
-      "seconds": 6.0
+      "verdict_accuracy": 0.6154,
+      "severity_accuracy": 0.7692,
+      "tokens": 7281,
+      "seconds": 11.1
     },
     {
       "file": "建设_建设工程造价咨询合同_GF-2015-0212.docx",
@@ -253,25 +253,25 @@
       "fp": 0,
       "fn": 1,
       "tn": 4,
-      "verdict_accuracy": 0.6923,
-      "severity_accuracy": 0.7692,
-      "tokens": 7548,
-      "seconds": 6.8
+      "verdict_accuracy": 0.7692,
+      "severity_accuracy": 0.8462,
+      "tokens": 7755,
+      "seconds": 11.5
     },
     {
       "file": "建设_水利水电土建工程施工合同_GF-2000-0208.docx",
-      "accuracy_rate": 0.9231,
+      "accuracy_rate": 0.8462,
       "precision": 1.0,
-      "recall": 0.8889,
-      "f1": 0.9412,
-      "tp": 8,
+      "recall": 0.7778,
+      "f1": 0.875,
+      "tp": 7,
       "fp": 0,
-      "fn": 1,
+      "fn": 2,
       "tn": 4,
-      "verdict_accuracy": 0.6923,
+      "verdict_accuracy": 0.8462,
       "severity_accuracy": 0.8462,
-      "tokens": 7758,
-      "seconds": 6.1
+      "tokens": 7921,
+      "seconds": 9.2
     },
     {
       "file": "承揽_修缮修理合同_GF-2000-0307.docx",
@@ -285,8 +285,8 @@
       "tn": 6,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1598,
-      "seconds": 5.1
+      "tokens": 1650,
+      "seconds": 9.3
     },
     {
       "file": "承揽_加工合同_GF-2000-0301.docx",
@@ -298,10 +298,10 @@
       "fp": 0,
       "fn": 0,
       "tn": 6,
-      "verdict_accuracy": 0.8462,
-      "severity_accuracy": 0.8462,
-      "tokens": 1608,
-      "seconds": 4.4
+      "verdict_accuracy": 1.0,
+      "severity_accuracy": 1.0,
+      "tokens": 1687,
+      "seconds": 7.1
     },
     {
       "file": "承揽_定作合同_GF-2000-0302.docx",
@@ -315,8 +315,8 @@
       "tn": 6,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1635,
-      "seconds": 5.0
+      "tokens": 1707,
+      "seconds": 7.9
     },
     {
       "file": "承揽_测绘合同_GF-2000-0306.docx",
@@ -330,8 +330,8 @@
       "tn": 4,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 0.9231,
-      "tokens": 2873,
-      "seconds": 7.2
+      "tokens": 2893,
+      "seconds": 11.7
     },
     {
       "file": "服务_上海地下管线测量技术服务合同.docx",
@@ -345,8 +345,8 @@
       "tn": 8,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 1.0,
-      "tokens": 2772,
-      "seconds": 3.3
+      "tokens": 2932,
+      "seconds": 6.8
     },
     {
       "file": "服务_北京专业技术培训服务合同.docx",
@@ -360,8 +360,8 @@
       "tn": 4,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 1.0,
-      "tokens": 3935,
-      "seconds": 6.2
+      "tokens": 4116,
+      "seconds": 12.2
     },
     {
       "file": "服务_江苏住宅物业委托服务合同.docx",
@@ -375,8 +375,8 @@
       "tn": 4,
       "verdict_accuracy": 0.7692,
       "severity_accuracy": 0.9231,
-      "tokens": 4731,
-      "seconds": 5.5
+      "tokens": 4918,
+      "seconds": 10.9
     },
     {
       "file": "服务_浙江工程测绘技术服务合同.docx",
@@ -390,8 +390,8 @@
       "tn": 3,
       "verdict_accuracy": 0.8462,
       "severity_accuracy": 0.8462,
-      "tokens": 3995,
-      "seconds": 7.2
+      "tokens": 4197,
+      "seconds": 13.7
     },
     {
       "file": "租赁_冷藏冷冻食品仓库租赁合同.docx",
@@ -405,8 +405,8 @@
       "tn": 5,
       "verdict_accuracy": 0.7692,
       "severity_accuracy": 0.8462,
-      "tokens": 3805,
-      "seconds": 4.7
+      "tokens": 4093,
+      "seconds": 10.2
     },
     {
       "file": "租赁_夜市场地租赁经营合同.docx",
@@ -420,8 +420,8 @@
       "tn": 6,
       "verdict_accuracy": 0.9231,
       "severity_accuracy": 0.8462,
-      "tokens": 3788,
-      "seconds": 5.7
+      "tokens": 4087,
+      "seconds": 10.0
     },
     {
       "file": "租赁_建筑施工物资租赁合同_GF-2000-0604.docx",
@@ -435,8 +435,8 @@
       "tn": 7,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1850,
-      "seconds": 4.3
+      "tokens": 1897,
+      "seconds": 6.9
     },
     {
       "file": "租赁_深圳市公共租赁住房租赁合同.docx",
@@ -449,9 +449,9 @@
       "fn": 0,
       "tn": 5,
       "verdict_accuracy": 0.5385,
-      "severity_accuracy": 0.6154,
-      "tokens": 6778,
-      "seconds": 6.2
+      "severity_accuracy": 0.6923,
+      "tokens": 6977,
+      "seconds": 11.5
     },
     {
       "file": "示例_填写版_家具买卖合同_合规.docx",
@@ -465,8 +465,8 @@
       "tn": 5,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1435,
-      "seconds": 5.6
+      "tokens": 1430,
+      "seconds": 8.5
     },
     {
       "file": "示例_填写版_家具买卖合同_冲突.docx",
@@ -480,8 +480,8 @@
       "tn": 7,
       "verdict_accuracy": 1.0,
       "severity_accuracy": 1.0,
-      "tokens": 1206,
-      "seconds": 4.5
+      "tokens": 1211,
+      "seconds": 6.6
     }
   ]
 }
