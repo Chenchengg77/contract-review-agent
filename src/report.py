@@ -66,7 +66,8 @@ def generate_markdown(
         for j in items:
             entry = playbook.get(j["clause"], {})
             evidence = j.get("evidence") or "（无原文定位）"
-            lines.append(f"#### {j['clause']} —— {j['verdict']}")
+            mark = " <sub>（人工调整）</sub>" if j.get("human_adjusted") else ""
+            lines.append(f"#### {j['clause']} —— {j['verdict']}{mark}")
             lines.append(f"- **问题**：{j['reason']}")
             lines.append(f"- **原文定位**：{evidence}")
 

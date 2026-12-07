@@ -6,7 +6,7 @@
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/API-FastAPI-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
 [![Vue](https://img.shields.io/badge/Frontend-Vue%203-42B883?logo=vuedotjs&logoColor=white)](https://vuejs.org/)
-[![Tests](https://img.shields.io/badge/tests-67%20passed-2ea44f)](https://github.com/Chenchengg77/contract-review-agent/actions/workflows/tests.yml)
+[![Tests](https://img.shields.io/badge/tests-74%20passed-2ea44f)](https://github.com/Chenchengg77/contract-review-agent/actions/workflows/tests.yml)
 [![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/tests.yml)
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -156,7 +156,7 @@ flowchart TB
 |---|---|---|
 | `POST /api/review` | 快速模式 | `auto_confirm=true`，一口气跑完（约 16~34s） |
 | `POST /api/review_graph` | 人工确认 | 有高风险先暂停 → 返回 `pending` + `thread_id` + 高风险清单 |
-| `POST /api/review_graph/resume` | — | 传 `thread_id` + `action`/`changes`，**从断点继续，不重跑前面的 LLM 调用** |
+| `POST /api/review_graph/resume` | — | 传 `thread_id` + **必填** `action`（approve/edit）；edit 时必须给**完整判定对象**（verdict/severity/reason），否则 400。**从断点继续，不重跑前面的 LLM 调用** |
 
 **为什么用状态图而不是顺序函数**
 
@@ -179,7 +179,7 @@ flowchart TB
 | **后端** | Python 3.12 · FastAPI · Uvicorn · SQLite（轻量迁移） |
 | **前端** | Vue 3 · TypeScript · Vite · Pinia · Vue Router · Element Plus · ECharts · docx-preview |
 | **AI** | DeepSeek（OpenAI 兼容 SDK）· **LangGraph**（审查编排 + interrupt 人工确认）· **工具调用**（function calling）· RAG（**BM25 + 向量混合检索 + Rerank**，可降级为纯 BM25）· 前置护栏 |
-| **工程** | pytest（67 用例）· GitHub Actions · Docker 多阶段构建 · Render 部署 |
+| **工程** | pytest（74 用例）· GitHub Actions · Docker 多阶段构建 · Render 部署 |
 
 ---
 
@@ -552,7 +552,7 @@ contract-review-agent/
 │   ├── failures.md           # 错例库（6 个真实 bug）
 │   ├── design.md             # 设计过程
 │   └── interview-cheatsheet.md
-├── tests/                    # 67 个 pytest 用例
+├── tests/                    # 74 个 pytest 用例
 ├── scripts/                  # demo / review / evaluate / seed_demo
 ├── results/                  # 版本化评测结果
 ├── .github/workflows/        # CI

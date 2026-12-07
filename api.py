@@ -1017,21 +1017,42 @@ async def review_graph(
 def review_graph_resume(payload: dict, user: dict = Depends(get_current_user)) -> dict:
     """人工确认后恢复执行。
 
-    安全约定：**必须显式指定 action**（approve / edit）。
-    早期版本写成 `payload.get("action") or "approve"`——为了满足"resume 必须非空"，
-    却顺手把"人没表态"变成了"默认批准"，这是 fail-open：一个人工确认闸门默认放行，
-    等于闸门失效。宁可 400 让调用方补参数，也不默认通过。
+    安全约定：
+    1. **必须显式指定 action**（approve / edit）——不做 fail-open 默认通过；
+    2. **edit 必须给完整对象**（verdict / severity / reason 三项齐全）——
+       否则会出现「严重度改成低、理由还在说高风险」的数据矛盾。
+       局部字段是无法自洽的，所以这里要求整体替换而不是部分合并。
     """
     action = str(payload.get("action") or "").strip()
     if action not in ("approve", "edit"):
         raise HTTPException(400, "必须显式指定 action：approve（通过）或 edit（修改后通过）")
+
+    changes = payload.get("changes") or {}
+    if action == "edit":
+        if not isinstance(changes, dict) or not changes:
+            raise HTTPException(400, "edit 必须提供 changes（条款名 → 完整判定对象）")
+        for clause, ch in changes.items():
+            if not isinstance(ch, dict):
+                raise HTTPException(400, f"「{clause}」的修改必须是对象")
+            missing = {"verdict", "severity", "reason"} - set(ch)
+            if missing:
+                raise HTTPException(
+                    400,
+                    f"「{clause}」的修改必须提供完整对象，缺少：{'、'.join(sorted(missing))}"
+                    "（局部字段会导致判定与理由不一致）",
+                )
+            if ch.get("severity") not in ("高", "中", "低"):
+                raise HTTPException(400, f"「{clause}」的 severity 只能是 高 / 中 / 低")
+            if not str(ch.get("reason") or "").strip():
+                raise HTTPException(400, f"「{clause}」的 reason 不能为空")
+            ch["human_adjusted"] = True
 
     tid = str(payload.get("thread_id", ""))
     if user["role"] != "admin" and not tid.startswith(f"rg-{user['id']}-"):
         raise HTTPException(403, "无权操作该任务")
 
     # 注意：LangGraph 把「空值」当作没有恢复值，所以这里必须给非空结构
-    decision = {"action": action, "changes": payload.get("changes") or {}}
+    decision = {"action": action, "changes": changes}
 
     graph = _get_graph()
     cfg = {"configurable": {"thread_id": tid}}

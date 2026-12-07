@@ -42,6 +42,53 @@ def test_resume_rejects_unknown_action(client, new_user):
     assert r.status_code == 400
 
 
+def test_edit_requires_full_object(client, new_user):
+    """改判定必须给完整对象：只传 severity 会造出「低风险 + 高风险理由」的矛盾。"""
+    headers, _, uid = new_user
+    r = client.post(
+        "/api/review_graph/resume",
+        json={
+            "thread_id": f"rg-{uid}-whatever",
+            "action": "edit",
+            "changes": {"违约责任": {"severity": "低"}},
+        },
+        headers=headers,
+    )
+    assert r.status_code == 400
+    assert "完整对象" in r.json()["detail"]
+
+
+def test_edit_requires_non_empty_reason(client, new_user):
+    headers, _, uid = new_user
+    r = client.post(
+        "/api/review_graph/resume",
+        json={
+            "thread_id": f"rg-{uid}-whatever",
+            "action": "edit",
+            "changes": {"违约责任": {"verdict": "偏离", "severity": "低", "reason": "  "}},
+        },
+        headers=headers,
+    )
+    assert r.status_code == 400
+
+
+def test_edit_with_full_object_passes_validation(client, new_user):
+    """完整对象应通过校验（线程不存在 → 404，说明是校验之后才失败）。"""
+    headers, _, uid = new_user
+    r = client.post(
+        "/api/review_graph/resume",
+        json={
+            "thread_id": f"rg-{uid}-notexist",
+            "action": "edit",
+            "changes": {
+                "违约责任": {"verdict": "偏离", "severity": "低", "reason": "人工复核后认为可接受"}
+            },
+        },
+        headers=headers,
+    )
+    assert r.status_code == 404
+
+
 def test_resume_rejects_other_users_thread(client):
     headers, _ = _mk(client, "ga")
     _, other_id = _mk(client, "gb")
