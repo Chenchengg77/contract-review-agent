@@ -55,9 +55,13 @@
 
 > 截图来自线上部署：<https://contract-review-agent-s8f3.onrender.com>（免费实例，首次打开冷启动约 50 秒）
 
-| 首页 | 合同审查 |
+| 首页 | 合同审查（含判定依据） |
 |---|---|
 | ![首页](docs/screenshots/01-home.png) | ![审查结果](docs/screenshots/02-review.png) |
+
+| 人工确认（高风险先暂停） | 评估数据 · 2×2 检索消融 |
+|---|---|
+| ![人工确认](docs/screenshots/11-confirm.png) | ![评估页](docs/screenshots/10-eval.png) |
 
 | AI 对话（可调工具 / 带引用） | 个人中心 · 概览 |
 |---|---|
