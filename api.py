@@ -16,6 +16,7 @@ import uuid
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Response, UploadFile
+from starlette.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -974,7 +975,8 @@ async def review_graph(
     tid = f"rg-{user['id']}-{uuid.uuid4().hex[:8]}"
     cfg = {"configurable": {"thread_id": tid}}
     try:
-        graph.invoke(initial, cfg)
+        # 同步的 graph.invoke 会阻塞事件循环（一份合同 20~35 秒），必须丢到线程池
+        await run_in_threadpool(graph.invoke, initial, cfg)
     except Exception as e:  # noqa: BLE001
         auth.add_review(
             user["id"], display_name, 0, 0, 0, None, status="failed", error=str(e)[:300]
@@ -1103,7 +1105,7 @@ async def review_upload(
     tmp.write_bytes(content)
     t0 = time.time()
     try:
-        result = _run_review(tmp, focus, perspective)
+        result = await run_in_threadpool(_run_review, tmp, focus, perspective)
     except Exception as e:  # noqa: BLE001
         auth.add_review(
             user["id"], file.filename, 0, 0, 0, None, status="failed", error=str(e)[:300]
@@ -1138,7 +1140,7 @@ async def review_sample(payload: dict, user: dict = Depends(get_current_user)) -
         raise HTTPException(404, "合同不存在")
     t0 = time.time()
     try:
-        result = _run_review(path, focus, perspective)
+        result = await run_in_threadpool(_run_review, path, focus, perspective)
     except Exception as e:  # noqa: BLE001
         auth.add_review(user["id"], name, 0, 0, 0, None, status="failed", error=str(e)[:300])
         raise HTTPException(500, "审查失败，请联系管理员") from e
@@ -1178,8 +1180,8 @@ async def compare_contracts(payload: dict, user: dict = Depends(get_current_user
         if not str(p).startswith(raw_root) or not p.exists():
             raise HTTPException(404, "合同不存在")
 
-    a = _extract_clauses(pa)
-    b = _extract_clauses(pb)
+    a = await run_in_threadpool(_extract_clauses, pa)
+    b = await run_in_threadpool(_extract_clauses, pb)
     result = _compare(a, b)
     result = _enrich_diffs(result, b_name)
     result.update({"a": a_name, "b": b_name})
@@ -1259,7 +1261,9 @@ async def chat(payload: dict, user: dict = Depends(get_current_user)) -> dict:
     if not str(path).startswith(str(config.RAW_DIR.resolve())) or not path.exists():
         raise HTTPException(404, "合同不存在")
 
-    return qa.answer_with_tools(path, question, _get_client(), history, _review_context(name))
+    return await run_in_threadpool(
+        qa.answer_with_tools, path, question, _get_client(), history, _review_context(name)
+    )
 
 
 @app.post("/api/law_chat")
@@ -1268,7 +1272,9 @@ async def law_chat(payload: dict, user: dict = Depends(get_current_user)) -> dic
     question = (payload.get("question") or "").strip()
     if not question:
         raise HTTPException(400, "问题不能为空")
-    return law_qa.answer_law_question(question, _get_client(), payload.get("history") or [])
+    return await run_in_threadpool(
+        law_qa.answer_law_question, question, _get_client(), payload.get("history") or []
+    )
 
 
 _SSE_HEADERS = {"Cache-Control": "no-cache", "X-Accel-Buffering": "no"}
